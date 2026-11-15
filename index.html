@@ -602,9 +602,9 @@ __ld(10); setTimeout(() => { const L = document.getElementById('loader'); if (L)
   </div>
 </div>
 <script>__ld(30);</script>
-<script src="langues.js?v=7.25"></script>
+<script src="langues.js?v=7.26"></script>
 <script>__ld(45);</script>
-<script src="stelly.js?v=7.25"></script>
+<script src="stelly.js?v=7.26"></script>
 <script>__ld(60);</script>
 <script>
 /* ================= Langues ================= */
@@ -1667,7 +1667,7 @@ let flyers = [], flyIn = 6, rbAt = -1;
 let obs = [], discs = [], items = [], parts = [], pops = [], confetti = [], debris = [], lines = [];
 let shark = null, sharkIn = 4;
 const P = { x:52, y:0, vy:0, ground:true, hold:false, buf:0, anim:0, sockT:0, dust:0, land:0, newBest:false };
-const APP_VERSION = '7.25';
+const APP_VERSION = '7.26';
 // icônes de trophées retouchées dans l'atelier (trophees.json) : remplacent celles dessinées par le code
 const TR_OVR = {}; let TR_OVR_N = 0;
 const THEME_NAMES = ['Outdoor', 'Indoor', 'Beach', 'Catch La Peuf', 'City', 'Forest', 'Fields'];
@@ -3370,12 +3370,13 @@ icon('icoDisc', DISC); icon('icoCount', DISC); icon('icoSock', SOCK[0]); icon('i
 icon('icoFire', BOTTLE);
 
 /* ================= Contrôles ================= */
-function press(){
+// touch : appui sur l'écran ; lancer, relancer et reprendre se font alors uniquement avec les boutons (le clavier et la manette gardent leurs raccourcis)
+function press(touch){
   ensureAudio();
   if (dqUI.isOpen() || trUI.isOpen() || shopUI.isOpen() || lbUI.isOpen() || newsUI.isOpen() || statsUI.isOpen() || setUI.isOpen()) return;
-  if (state === 'title'){ startGame(); return; }
-  if (state === 'over'){ if (overT > .7) startGame(); return; }
-  if (state === 'pause'){ resume(); return; }
+  if (state === 'title'){ if (!touch) startGame(); return; }
+  if (state === 'over'){ if (!touch && overT > .7) startGame(); return; }
+  if (state === 'pause'){ if (!touch) resume(); return; }
   if (state === 'revive') return;
   P.hold = true; P.buf = .13;
 }
@@ -3401,7 +3402,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyP'){ state === 'pause' ? resume() : pause(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') release(); });
-wrap.addEventListener('pointerdown', e => { if (e.target.closest('button') || e.target.closest('#soundmenu') || e.target.closest('#trophies') || e.target.closest('#shop') || e.target.closest('#lb') || e.target.closest('#lbentry') || e.target.closest('#langmenu') || e.target.closest('#news') || e.target.closest('#stats') || e.target.closest('#settings')) return; if (!smenu.hidden){ smenu.hidden = true; return; } e.preventDefault(); press(); });
+wrap.addEventListener('pointerdown', e => { if (e.target.closest('button') || e.target.closest('#soundmenu') || e.target.closest('#trophies') || e.target.closest('#shop') || e.target.closest('#lb') || e.target.closest('#lbentry') || e.target.closest('#langmenu') || e.target.closest('#news') || e.target.closest('#stats') || e.target.closest('#settings')) return; if (!smenu.hidden){ smenu.hidden = true; return; } e.preventDefault(); press(true); });
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 $('start').addEventListener('click', e => { e.stopPropagation(); startGame(); });
 $('again').addEventListener('click', e => { e.stopPropagation(); startGame(); });
