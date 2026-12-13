@@ -14,7 +14,7 @@ Conventions BETA :
 import pathlib, re, sys
 
 # Numéro de la beta : à incrémenter à chaque nouvelle beta (affiché « v<version du jeu>-b<numéro> »)
-BETA_REV = 4
+BETA_REV = 6
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 src = (ROOT / 'index.html').read_text(encoding='utf-8')
@@ -50,7 +50,23 @@ sub_once("navigator.serviceWorker.register('sw.js')", "Promise.resolve()", 'serv
 # b2 (squash & stretch) basculé dans le vrai jeu en v7.13.
 # b3 (prise en main dans la course, accueil allégé, fin de partie) basculé dans le vrai jeu en v7.18.
 # b4 (traînée d'invincibilité qui suit les mouvements) basculé dans le vrai jeu en v7.21.
-PATCHES = []
+# b5 : mode Niveaux (tools/beta_b5.js), b6 : plateformes et grands trous ; ces retouches branchent la vitesse, la difficulté, le monde et le chrono sur le niveau en cours
+PATCHES = [
+    ("const target = Math.max(235, 235 * Math.pow(1.10, Math.floor(t/5)) * slowMul);",
+     "const target = LV.on() ? LV.speed() * slowMul : Math.max(235, 235 * Math.pow(1.10, Math.floor(t/5)) * slowMul);", 'b5 vitesse'),
+    ("const lvl = () => 1 - Math.exp(-t/28);", "const lvl = () => LV.on() ? LV.diff() : 1 - Math.exp(-t/28);", 'b5 difficulté'),
+    ("nt = [0, 1, 2, 3, 6, 4, 5][(Math.floor(score/10000) + biomeOff) % 7];", "nt = LV.on() ? LV.theme() : [0, 1, 2, 3, 6, 4, 5][(Math.floor(score/10000) + biomeOff) % 7];", 'b5 monde'),
+    ("if (t > 25) slowIn -= dt;", "if (t > 25 || LV.on()) slowIn -= dt;", 'b5 chrono'),
+    ("if (state === 'over') spr = DEAD;", "if (state === 'over' && !LV.won()) spr = DEAD;", 'b5 arrivée'),
+    # b6 : plateformes et grands trous (tools/beta_b6.js)
+    ("for (const d of debris){ ctx.save();", "PLAT.draw(); for (const d of debris){ ctx.save();", 'b6 dessin'),
+    ("P.vy += g*dt; P.y += P.vy*dt;", "{ const py0 = P.y; P.vy += g*dt; P.y += P.vy*dt; PLAT.land(py0); }", 'b6 atterrissage plateforme'),
+    ("if (P.y >= GY){ sqLand(P.vy);", "if (P.y >= GY && !PLAT.pit()){ sqLand(P.vy);", 'b6 pas de sol au-dessus du trou'),
+    ("if (P.ground && fireT <= 0 && graceT <= 0 && P.x > o.x + 6", "if (P.ground && P.y >= GY - 1 && fireT <= 0 && graceT <= 0 && P.x > o.x + 6", 'b6 petit trou sous une plateforme'),
+    ("else if (!obs.some(o => o.x + o.w > P.x - 6) &&", "else if (!obs.some(o => o.x + o.w > P.x - 6) && !PLAT.busy() &&", 'b6 oiseau après les trous'),
+    ("dust(P.x-5, GY-1, 1)", "dust(P.x-5, P.y-1, 1)", 'b6 poussière de course'),
+    ("dust(P.x-2, GY-1, 6)", "dust(P.x-2, P.y-1, 6)", 'b6 poussière de saut'),
+]
 for old, new, label in PATCHES:
     sub_once(old, new, label)
 
@@ -94,6 +110,8 @@ DBG = r"""
 """
 beta_js = lambda f: open(ROOT / 'tools' / f, encoding='utf-8').read().replace("'stellyrun_", "'stellyrun_test_")
 sub_once('\nrequestAnimationFrame(frame);\n', '\nrequestAnimationFrame(frame);\n' + DBG, 'injection du panneau debug')
+# b5 : le mode niveaux s'ajoute après tous les modules du jeu (il s'appuie sur la boutique, les défis, le tutoriel…)
+sub_once('\n// le jeu est prêt : barre pleine', '\n' + beta_js('beta_b5.js') + beta_js('beta_b6.js') + '\n// le jeu est prêt : barre pleine', 'injection du mode niveaux (b5)')
 
 (ROOT / 'beta.html').write_text(out, encoding='utf-8')
 # garde-fou : le script du jeu doit rester valide (vérifié avec node s'il est installé)
